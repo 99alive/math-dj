@@ -84,7 +84,22 @@ function App() {
   // If we're on 'home' for an account that hasn't picked a grade band yet, send them
   // to onboarding instead (covers both fresh sign-ups and switching to an account
   // that was never fully set up).
-  const effectiveScreen: Screen = screen === 'home' && activeAccount && !progress.band ? 'onboarding' : screen;
+  //
+  // If we're still sitting on 'login' but an account has since become active, move
+  // forward automatically. This covers the OAuth redirect case: `screen`'s initial
+  // value is computed once on mount, before Supabase has finished parsing the
+  // session out of the redirect URL, so it locks in as 'login' even though the
+  // account shows up moments later. Without this check, the person would be stuck
+  // looking at the login screen despite actually being signed in, until a manual
+  // refresh re-ran everything with the account already in localStorage.
+  const effectiveScreen: Screen =
+    screen === 'home' && activeAccount && !progress.band
+      ? 'onboarding'
+      : screen === 'login' && activeAccount
+        ? progress.band
+          ? 'home'
+          : 'onboarding'
+        : screen;
 
   return (
     <AnimatePresence mode="wait">
